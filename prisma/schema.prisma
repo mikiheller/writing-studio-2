@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  title     String   @default("")
+  type      String   @default("essay") // tweet, thread, essay, short-story, other
+  status    String   @default("idea") // idea, drafting, editing, ready, published
+  content   String   @default("") // Tiptap JSON
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions     Version[]
+  chatMessages ChatMessage[]
+  fragments    Fragment[]    @relation("FragmentSource")
+
+  linksFrom ProjectLink[] @relation("LinkFrom")
+  linksTo   ProjectLink[] @relation("LinkTo")
+}
+
+model Version {
+  id        String   @id @default(cuid())
+  projectId String
+  content   String // Tiptap JSON snapshot
+  label     String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  projectId String
+  role      String // user, assistant, system
+  content   String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model StyleGuide {
+  id        String   @id @default(cuid())
+  content   String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model Fragment {
+  id              String   @id @default(cuid())
+  content         String
+  sourceProjectId String?
+  tags            String   @default("") // comma-separated
+  createdAt       DateTime @default(now())
+
+  sourceProject Project? @relation("FragmentSource", fields: [sourceProjectId], references: [id], onDelete: SetNull)
+}
+
+model ProjectLink {
+  id            String @id @default(cuid())
+  fromProjectId String
+  toProjectId   String
+  relationship  String // spawned-from, tweet-of, expanded-into, related
+
+  fromProject Project @relation("LinkFrom", fields: [fromProjectId], references: [id], onDelete: Cascade)
+  toProject   Project @relation("LinkTo", fields: [toProjectId], references: [id], onDelete: Cascade)
+
+  @@unique([fromProjectId, toProjectId])
+}
